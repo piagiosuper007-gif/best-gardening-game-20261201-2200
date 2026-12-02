@@ -38,6 +38,9 @@ export function createWorld(random) {
     harvestToday: 0,
     soldToday: 0,
     soldCount: 0,
+    soldTypes: 0, // distinct crops sold this morning (PANEN HARI INI summary)
+    bestCombo: 0, // best harvest combo this game (combo resets each day)
+    streak: 0, // consecutive mornings with sales (PANEN HARI INI summary)
     wilts: 0,
     wiltsToday: 0,
     combo: 0,
@@ -77,7 +80,7 @@ export function createWorld(random) {
 
   function log(text) {
     state.log.unshift({ day: state.day, text });
-    if (state.log.length > 4) state.log.length = 4;
+    if (state.log.length > 5) state.log.length = 5;
   }
 
   function setBanner(text, sub, kind, life) {
@@ -149,7 +152,7 @@ export function createWorld(random) {
     p.wilted = false;
     addDrops(plotXY(i).cx, plotXY(i).cy, '#7ed957', 10, 40);
     setBanner(`TANAM ${CROPS[c].name}`, `Panen dalam ${CROPS[c].days} hari`, 'plant', 1.4);
-    log(`TANAM ${CROPS[c].name} di bed ${i + 1}`);
+    log(`TANAM ${CROPS[c].name} bed ${i + 1} — panen ${CROPS[c].days} hari`);
     return EVENT_PLANT;
   }
 
@@ -178,6 +181,7 @@ export function createWorld(random) {
     const crop = CROPS[c];
     let coins = state.market[c];
     state.combo += 1;
+    if (state.combo > state.bestCombo) state.bestCombo = state.combo;
     state.comboTimer = 4;
     coins += (state.combo - 1) * SCORE.comboStep;
     state.coins += coins;
@@ -188,7 +192,7 @@ export function createWorld(random) {
     const xy = plotXY(i);
     addDrops(xy.cx, xy.cy, '#ffd54f', 22, 70);
     setBanner(`PANEN! +${coins}`, `${crop.name} · KOMBO x${state.combo}`, 'harvest', 1.8);
-    log(`PANEN ${crop.name} +${coins} koin (HARI ${state.day})`);
+    log(`PANEN ${crop.name} +${coins} · KOMBO x${state.combo}`);
     unlockFeat('panen1');
     if (state.combo >= 3) unlockFeat('kombo3');
     if (state.kangkungRain >= 5) unlockFeat('hujan');
@@ -247,7 +251,7 @@ export function createWorld(random) {
     state.pestsShooed += 1;
     state.coins += SCORE.shoo;
     addDrops(pest.x, pest.y, '#ffd54f', 12, 30);
-    log(`USIR ${pest.name} +${SCORE.shoo} koin`);
+    log(`USIR ${pest.name} +${SCORE.shoo} (HAMA ${state.pestsShooed}/8)`);
     if (state.pestsShooed >= 5) unlockFeat('hama5');
     return EVENT_PEST;
   }
@@ -276,23 +280,27 @@ export function createWorld(random) {
       hopT: 0,
       eatT: 0,
     });
-    log(`HAMA! ${type.name} ${type.state} menyerang bed ${target + 1}`);
+    log(`HAMA! ${type.name} ${type.state} di bed ${target + 1} — semprot!`);
   }
 
   function endDay() {
     // Sell the day's harvest at this morning's prices.
     let sold = 0;
     let count = 0;
+    let types = 0;
     for (let c = 0; c < 12; c += 1) {
       if (state.harvest[c] > 0) {
         sold += state.harvest[c] * state.market[c];
         count += state.harvest[c];
+        types += 1;
         state.harvest[c] = 0;
       }
     }
     state.coins += sold;
     state.soldToday = sold;
     state.soldCount = count;
+    state.soldTypes = types;
+    state.streak = count > 0 ? state.streak + 1 : 0;
     if (count >= 10) unlockFeat('pasar');
     if (state.wiltsToday === 0) unlockFeat('tanpa');
     state.wiltsToday = 0;
@@ -308,7 +316,7 @@ export function createWorld(random) {
     state.marketT = 3.2;
     if (count > 0) {
       setBanner(`PASAR PAGI! +${sold}`, `Terjual ${count} panen — harga hari ini diperbarui`, 'market', 3.0);
-      log(`PASAR: terjual ${count} panen +${sold} koin`);
+      log(`PASAR: ${count} panen (${types} jenis) +${sold} koin`);
     } else {
       setBanner(`HARI ${state.day} — ${season().name}`, season().objective, 'day', 2.4);
       log(`HARI ${state.day} — ${season().name}`);
@@ -334,6 +342,9 @@ export function createWorld(random) {
     state.harvestToday = 0;
     state.soldToday = 0;
     state.soldCount = 0;
+    state.soldTypes = 0;
+    state.bestCombo = 0;
+    state.streak = 0;
     state.wilts = 0;
     state.wiltsToday = 0;
     state.combo = 0;
@@ -447,7 +458,7 @@ export function createWorld(random) {
           state.wilts += 1;
           state.wiltsToday += 1;
           setBanner('LAYU!', `${crop.name} di bed ${i + 1} layu — 2 hari tanpa air`, 'hit', 1.8);
-          log(`LAYU: ${crop.name} bed ${i + 1} (tanpa air)`);
+          log(`LAYU: ${crop.name} bed ${i + 1} — siram + kompos!`);
           if (state.wilts >= SCORE.wiltLose) {
             state.over = true;
             state.overReason = {

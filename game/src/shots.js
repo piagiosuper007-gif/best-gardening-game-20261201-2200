@@ -59,6 +59,11 @@ export function applyShot(world, name) {
     setPlot(world, 9, 'kacang', 0.15, 90);
     setPlot(world, 10, 'labu', 0.6, 70);
     setPlot(world, 11, 'singkong', 0.78, 60);
+    // One wilted plot (bed 12, SINGKONG): the wilt system is visible in
+    // the cover — LAYU! tag + a log line with the fix. The other 11 plots
+    // still show all 4 growth stages.
+    world.state.plots[11].wilted = true;
+    world.state.bestCombo = 3;
     // Gardener on the path in front of the beds, watering toward them.
     s.gardener.x = 700;
     s.gardener.y = 648;
@@ -71,9 +76,10 @@ export function applyShot(world, name) {
       color: '#7cb342', eat: 0.25, hopT: 0, eatT: 0.4,
     }];
     s.log = [
-      { day: 6, text: 'PANEN CABAI +76 koin (HARI 6)' },
-      { day: 6, text: 'HAMA! ULAT MERAYAP menyerang bed 3' },
-      { day: 5, text: 'PASAR: terjual 8 panen +412 koin' },
+      { day: 6, text: 'PANEN CABAI +76 · KOMBO x3' },
+      { day: 6, text: 'ULAT MERAYAP di bed 3 — semprot!' },
+      { day: 6, text: 'SINGKONG LAYU di bed 12 — siram!' },
+      { day: 5, text: 'PASAR: 8 panen (3 jenis) +412 koin' },
       { day: 5, text: 'KOMPOS BUAH dibuat (TANAH 84)' },
     ];
     s.banner = { text: 'PANEN! +450', sub: 'KOMBO x3 — cabai + terong + kangkung', kind: 'harvest', life: 9999, maxLife: 9999 };
@@ -92,6 +98,9 @@ export function applyShot(world, name) {
     s.harvestToday = 0;
     s.soldToday = 1240;
     s.soldCount = 12;
+    s.soldTypes = 4;
+    s.bestCombo = 3;
+    s.streak = 4;
     s.combo = 0;
     s.water = 100;
     s.soil = 78;
@@ -121,10 +130,11 @@ export function applyShot(world, name) {
     s.gardener.watering = 0;
     s.pests = [];
     s.log = [
-      { day: 9, text: 'PASAR: terjual 12 panen +1240 koin' },
-      { day: 8, text: 'USIR BELALANG +15 koin' },
-      { day: 8, text: 'PANEN TOMAT +71 koin (HARI 8)' },
-      { day: 8, text: 'HARI 9 — PANCAROBA' },
+      { day: 9, text: 'PASAR: 12 panen (4 jenis) +1240 koin' },
+      { day: 8, text: 'USIR BELALANG +15 (HAMA 5/8)' },
+      { day: 8, text: 'PANEN TOMAT +71 · KOMBO x2' },
+      { day: 8, text: 'KOMPOS PADI dibuat (TANAH 78)' },
+      { day: 9, text: 'PANCAROBA — HARGA ×1.1 · usir hama' },
     ];
     s.banner = null;
     s.marketOpen = true;
@@ -142,6 +152,7 @@ export function applyShot(world, name) {
     s.harvestTotal = 9;
     s.harvestToday = 2;
     s.combo = 1;
+    s.bestCombo = 2;
     s.water = 100;
     s.soil = 80;
     s.pestsShooed = 1;
@@ -177,8 +188,9 @@ export function applyShot(world, name) {
     s.log = [
       { day: 6, text: 'HUJAN! Tangki penuh, tanah basah' },
       { day: 6, text: 'KANGKUNG tumbuh ×2 di musim hujan' },
-      { day: 5, text: 'PANEN KANGKUNG +32 koin (HARI 5)' },
-      { day: 5, text: 'PASAR: terjual 6 panen +280 koin' },
+      { day: 6, text: 'PANEN KANGKUNG +32 · KOMBO x2' },
+      { day: 5, text: 'PASAR: 6 panen (2 jenis) +280 koin' },
+      { day: 5, text: 'TANAM SAWI bed 4 — panen 2 hari' },
     ];
     s.banner = { text: 'HUJAN! AIR +100', sub: 'Kangkung tumbuh ×2 — tanam sekarang', kind: 'day', life: 9999, maxLife: 9999 };
     s.marketOpen = false;

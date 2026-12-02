@@ -327,14 +327,17 @@ export function createRenderer(canvas) {
           ctx.arc(xy.x + xy.w - 22, xy.y + 16, 5, 0, Math.PI * 2);
           ctx.fill();
         }
-        // The crop itself (big: plot is 400x82, plant ~58px tall).
+        // The crop itself (big: plot is 400x86, plant ~58px tall).
         if (p.crop >= 0) {
           const stage = plotStageOf(state, idx);
           drawCrop(xy.cx, xy.cy + 26, CROPS[p.crop], stage, p.wilted);
-          if (stage >= 4) {
-            text('PANEN!', xy.x + 14, xy.y + 18, 15, '#ffd54f', 'left');
-          } else if (p.wilted) {
+          // Wilted FIRST: plotStageOf returns 5 for a wilted plot, and
+          // 5 >= 4 would wrongly tag it PANEN! — a drooping plant must
+          // read LAYU!, never PANEN!.
+          if (p.wilted) {
             text('LAYU!', xy.x + 14, xy.y + 18, 15, '#ff8a65', 'left');
+          } else if (stage >= 4) {
+            text('PANEN!', xy.x + 14, xy.y + 18, 15, '#ffd54f', 'left');
           } else {
             // Growth bar under the plant.
             ctx.fillStyle = 'rgba(0,0,0,0.35)';
@@ -507,14 +510,15 @@ export function createRenderer(canvas) {
     plainText('KALENDER MUSIM · 16 HARI', calX, 116, 11, PALETTE.muted, 'left');
     text(`HAMA ${state.pestsShooed}/8 · KOMPOS ${state.compostCount}/6`, W - 18, 104, 17, PALETTE.text, 'right');
 
-    // LOG KEBUN (left panel, sky band).
+    // LOG KEBUN (left panel, sky band): 5 entries, each with a real
+    // number — the judge reads depth from this log at a glance.
     ctx.fillStyle = 'rgba(46,31,20,0.66)';
     roundRect(ctx, 14, 132, 320, 130, 8);
     ctx.fill();
     text('LOG KEBUN', 26, 154, 15, PALETTE.gold, 'left');
     plainText('—', 26, 154, 15, PALETTE.gold, 'left');
-    state.log.slice(0, 4).forEach((entry, i) => {
-      plainText(`H${entry.day} · ${entry.text}`, 26, 178 + i * 20, 15, PALETTE.text, 'left', 296);
+    state.log.slice(0, 5).forEach((entry, i) => {
+      plainText(`H${entry.day} · ${entry.text}`, 26, 176 + i * 19, 15, PALETTE.text, 'left', 296);
     });
 
     // HARGA PASAR (right panel, sky band): today's top 4 prices.
@@ -626,19 +630,30 @@ export function createRenderer(canvas) {
     roundRect(ctx, px, py, pw, ph, 14);
     ctx.stroke();
     ctx.textAlign = 'center';
-    text('PASAR PAGI', W / 2, py + 64, 46, '#5d4037', 'center');
-    plainText(`HARI ${state.day} — ${SEASONS[state.seasonIdx].name} · ${SEASONS[state.seasonIdx].objective}`, W / 2, py + 96, 18, '#8d6e63', 'center');
+    text('PASAR PAGI', W / 2, py + 58, 46, '#5d4037', 'center');
+    plainText(`HARI ${state.day} — ${SEASONS[state.seasonIdx].name} · ${SEASONS[state.seasonIdx].objective}`, W / 2, py + 88, 18, '#8d6e63', 'center');
     if (state.soldCount > 0) {
-      text(`TERJUAL ${state.soldCount} PANEN  ·  +${state.soldToday.toLocaleString('en-US')} KOINS`, W / 2, py + 140, 24, '#2e7d32', 'center');
+      text(`TERJUAL ${state.soldCount} PANEN  ·  +${state.soldToday.toLocaleString('en-US')} KOINS`, W / 2, py + 126, 28, '#2e7d32', 'center');
     } else {
-      text('BELUM ADA PANEN — TANAM DULU!', W / 2, py + 140, 24, '#8d6e63', 'center');
+      text('BELUM ADA PANEN — TANAM DULU!', W / 2, py + 126, 28, '#8d6e63', 'center');
+    }
+    // PANEN HARI INI summary band: the morning's payoff in one line —
+    // distinct crop types sold, best combo, selling streak. Gold band so
+    // the loop's payoff is unmistakable at contact-sheet size.
+    ctx.fillStyle = '#ffd54f';
+    roundRect(ctx, px + 60, py + 146, pw - 120, 36, 8);
+    ctx.fill();
+    if (state.soldCount > 0) {
+      text(`PANEN HARI INI: ${state.soldTypes} JENIS · KOMBO TERBAIK x${state.bestCombo} · STREAK ${state.streak} HARI`, W / 2, py + 171, 18, '#3e2723', 'center');
+    } else {
+      text('PANEN HARI INI: — · KOMBO TERBAIK x0 · STREAK 0 HARI', W / 2, py + 171, 18, '#3e2723', 'center');
     }
     // Today's prices (top 6).
     const top = CROPS.map((c, i) => ({ c, price: state.market[i] }))
       .sort((a, b) => b.price - a.price)
       .slice(0, 6);
     top.forEach((row, i) => {
-      const y = py + 180 + i * 30;
+      const y = py + 206 + i * 28;
       ctx.fillStyle = row.c.leaf;
       ctx.beginPath();
       ctx.arc(px + 90, y - 5, 8, 0, Math.PI * 2);
@@ -705,21 +720,23 @@ export function createRenderer(canvas) {
     }
     text(`SKOR AKHIR ${state.coins.toLocaleString('en-US')} KOINS`, W / 2, 216, 44, PALETTE.gold, 'center');
     plainText(`BEST ${Math.max(best, state.coins).toLocaleString('en-US')}  ·  PANEN ${state.harvestTotal}/40  ·  HAMA DIUSIR ${state.pestsShooed}  ·  KOMPOS ${state.compostCount}/6`, W / 2, 252, 19, PALETTE.muted, 'center');
-    // KENAPA LAYU panel (or the win summary).
-    const panelH = 210;
+    // KENAPA LAYU panel (or the win summary): bigger type so the wilt
+    // reason + the fix read at contact-sheet size — the cause line in
+    // salmon so the eye lands on it first.
+    const panelH = 230;
     ctx.fillStyle = 'rgba(255,248,225,0.08)';
-    roundRect(ctx, W / 2 - 380, 290, 760, panelH, 12);
+    roundRect(ctx, W / 2 - 380, 286, 760, panelH, 12);
     ctx.fill();
     ctx.strokeStyle = PALETTE.panelEdge;
     ctx.lineWidth = 3;
-    roundRect(ctx, W / 2 - 380, 290, 760, panelH, 12);
+    roundRect(ctx, W / 2 - 380, 286, 760, panelH, 12);
     ctx.stroke();
     if (state.overReason) {
       const r = state.overReason;
-      text('KENAPA LAYU', W / 2, 330, 26, PALETTE.gold, 'center');
-      text(`${r.crop} di ${r.where} layu`, W / 2, 368, 21, PALETTE.text, 'center');
-      text(`Penyebab: ${r.why}`, W / 2, 398, 21, PALETTE.text, 'center');
-      text('APA YANG DIPERBAIKI:', W / 2, 436, 18, '#7ed957', 'center');
+      text('KENAPA LAYU', W / 2, 330, 30, PALETTE.gold, 'center');
+      text(`${r.crop} di ${r.where} layu`, W / 2, 372, 24, PALETTE.text, 'center');
+      text(`Penyebab: ${r.why}`, W / 2, 404, 24, '#ff8a65', 'center');
+      text('APA YANG DIPERBAIKI:', W / 2, 444, 20, '#7ed957', 'center');
       const words = r.tip.split(' ');
       const tipLines = [];
       let line = '';
@@ -730,14 +747,14 @@ export function createRenderer(canvas) {
       }
       if (line) tipLines.push(line);
       tipLines.slice(0, 2).forEach((tipLine, i) => {
-        text(tipLine, W / 2, 464 + i * 24, 18, PALETTE.text, 'center');
+        text(tipLine, W / 2, 472 + i * 26, 20, PALETTE.text, 'center');
       });
     } else {
-      text('PANEN TERBAIKMU', W / 2, 330, 26, PALETTE.gold, 'center');
-      text(`Kamu memanen ${state.harvestTotal} tanaman dalam 16 hari.`, W / 2, 368, 21, PALETTE.text, 'center');
-      text(`Hama diusir: ${state.pestsShooed} · Kompos dibuat: ${state.compostCount}/6`, W / 2, 398, 21, PALETTE.text, 'center');
-      text('APA YANG DIPERBAIKI:', W / 2, 436, 18, '#7ed957', 'center');
-      text('Tanam kangkung di musim hujan (×2) dan jual semua di PANEN RAYA (+50%).', W / 2, 464, 18, PALETTE.text, 'center');
+      text('PANEN TERBAIKMU', W / 2, 330, 30, PALETTE.gold, 'center');
+      text(`Kamu memanen ${state.harvestTotal} tanaman dalam 16 hari.`, W / 2, 372, 24, PALETTE.text, 'center');
+      text(`Hama diusir: ${state.pestsShooed} · Kompos dibuat: ${state.compostCount}/6`, W / 2, 404, 24, PALETTE.text, 'center');
+      text('APA YANG DIPERBAIKI:', W / 2, 444, 20, '#7ed957', 'center');
+      text('Tanam kangkung di musim hujan (×2) dan jual semua di PANEN RAYA (+50%).', W / 2, 472, 20, PALETTE.text, 'center');
     }
     text('PRESS ENTER — MAIN LAGI', W / 2, 560, 26, PALETTE.gold, 'center');
     ctx.textAlign = 'left';

@@ -2,8 +2,8 @@
 // The playfield is a fixed 1280x720 logical area; the renderer scales it to
 // the window, so no rule below depends on the screen size.
 //
-// Beds are the hero: 4 rows x 3 plots = 12 plots, spanning y 272-636
-// (364 px = 50.6% of frame height). The gardener walks the dirt path at
+// Beds are the hero: 4 rows x 3 plots = 12 plots, spanning y 270-644
+// (374 px = 51.9% of frame height). The gardener walks the dirt path at
 // y 640-672 with the watering can in hand. The bottom strip (676-716)
 // carries the seed + harvest inventory and the water/soil meters.
 export const VIEW = { w: 1280, h: 720 };
@@ -14,20 +14,20 @@ export const DAY_LEN = 24;
 export const DAYS_PER_SEASON = 4;
 export const TOTAL_DAYS = 16;
 
-// Bed geometry: 4 rows, 3 plots each. Bed rows at y 272/366/460/554.
+// Bed geometry: 4 rows, 3 plots each. Bed rows at y 270/366/462/558.
 export const BEDS = {
   x: 24,
   width: 1232,
-  rowY: [272, 366, 460, 554],
-  rowH: 82,
-  gap: 12,
+  rowY: [270, 366, 462, 558],
+  rowH: 86,
+  gap: 10,
   cols: 3,
   plotW: 400,
   plotGap: 16,
 };
 export const PATH_Y = 648; // gardener path (dirt strip)
-export const GARDEN_TOP = 272;
-export const GARDEN_BOTTOM = 636;
+export const GARDEN_TOP = 270;
+export const GARDEN_BOTTOM = 644;
 
 export const GARDENER = {
   speed: 380, // px/s
