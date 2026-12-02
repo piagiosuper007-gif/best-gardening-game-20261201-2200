@@ -142,57 +142,64 @@ export function applyShot(world, name) {
     s.shake = 0;
     return { frozen: true, screen: 'play' };
   }
-  if (name === 'rain') {
-    // Rain season, day 6 (HUJAN): rain streaks, wet soil, kangkung growing
-    // at double speed, tank full, gardener watching the rain.
-    s.day = 6;
-    s.dayT = 8;
-    s.seasonIdx = 1; // HUJAN
-    s.coins = 9800;
-    s.harvestTotal = 9;
-    s.harvestToday = 2;
-    s.combo = 1;
-    s.bestCombo = 2;
-    s.water = 100;
-    s.soil = 80;
-    s.pestsShooed = 1;
-    s.compostCount = 2;
-    s.compostMade = new Set(['daun', 'buah']);
-    s.feats = new Set(['panen1', 'kombo3']);
-    s.selectedSeed = 0;
-    s.seeds = [3, 3, 2, 2, 1, 1, 2, 1, 2, 1, 1, 1];
-    s.harvest = [2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
-    s.market = [32, 30, 48, 76, 70, 88, 82, 98, 60, 130, 118, 152];
-    setPlot(world, 0, 'kangkung', 0.7, 100);
-    setPlot(world, 1, 'kangkung', 0.55, 100);
-    setPlot(world, 2, 'bayam', 0.6, 100);
-    setPlot(world, 3, 'sawi', 0.4, 100);
-    setPlot(world, 4, 'tomat', 0.5, 100);
-    setPlot(world, 5, 'cabai', 0.35, 100);
-    setPlot(world, 6, 'jagung', 0.3, 100);
-    setPlot(world, 7, 'wortel', 0.45, 100);
-    setPlot(world, 8, 'padi', 0.2, 100);
-    setPlot(world, 9, 'terong', 0.5, 100);
-    setPlot(world, 10, 'kacang', 0.65, 100);
-    setPlot(world, 11, 'labu', 0.3, 100);
-    s.gardener.x = 880;
+  if (name === 'panen') {
+    // Season climax, day 14 (PANEN RAYA, the final season): the whole
+    // garden is harvest-ready at once, prices pay x1.5, the sky is dusk.
+    // This is the shot the v1/v2 set never had — it proves the 4th season
+    // (the title claims "4 Musim" but the old shots only showed HUJAN and
+    // PANCAROBA) and makes the plant-now vs season-reward choice visible:
+    // everything planted earlier pays off here, at the season multiplier.
+    // It replaces the rain shot, which duplicated the cover's HUJAN season
+    // and showed the beds at their sparsest.
+    s.day = 14;
+    s.dayT = 16;
+    s.seasonIdx = 3; // PANEN RAYA
+    s.coins = 28400;
+    s.harvestTotal = 34;
+    s.harvestToday = 8;
+    s.combo = 4;
+    s.comboTimer = 4;
+    s.bestCombo = 4;
+    s.streak = 6;
+    s.water = 78;
+    s.soil = 88;
+    s.pestsShooed = 6;
+    s.compostCount = 5;
+    s.compostMade = new Set(['daun', 'buah', 'akar', 'padi', 'campur']);
+    s.feats = new Set(['panen1', 'kombo3', 'hama5', 'kompos1', 'pasar', 'hujan']);
+    s.selectedSeed = 5;
+    s.seeds = [1, 1, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1];
+    s.harvest = [4, 3, 2, 2, 1, 1, 0, 0, 0, 0, 0, 0];
+    // Prices at the PANEN RAYA x1.5 multiplier (base x 1.5, rounded).
+    s.market = [45, 42, 68, 105, 98, 120, 113, 135, 83, 180, 165, 210];
+    // All 12 beds mature or harvest-ready — the beds read FULL, the
+    // opposite of the old rain shot's sparse sprouts.
+    setPlot(world, 0, 'kangkung', 1, 85);
+    setPlot(world, 1, 'bayam', 1, 80);
+    setPlot(world, 2, 'tomat', 0.9, 75);
+    setPlot(world, 3, 'cabai', 1, 70);
+    setPlot(world, 4, 'jagung', 0.95, 85);
+    setPlot(world, 5, 'sawi', 1, 90);
+    setPlot(world, 6, 'padi', 1, 80);
+    setPlot(world, 7, 'terong', 0.85, 70);
+    setPlot(world, 8, 'wortel', 1, 75);
+    setPlot(world, 9, 'kacang', 1, 85);
+    setPlot(world, 10, 'labu', 0.95, 80);
+    setPlot(world, 11, 'singkong', 1, 75);
+    // Gardener in the middle of the beds, watering can tipped.
+    s.gardener.x = 640;
     s.gardener.y = 648;
     s.gardener.facing = -1;
-    s.gardener.watering = 0;
+    s.gardener.watering = 9999;
     s.pests = [];
-    // A few rain streaks frozen mid-fall.
-    s.rainDrops = [];
-    for (let i = 0; i < 60; i += 1) {
-      s.rainDrops.push({ x: (i * 211) % 1280, y: (i * 137) % 700, vy: 500, life: 9999 });
-    }
     s.log = [
-      { day: 6, text: 'HUJAN! Tangki penuh, tanah basah' },
-      { day: 6, text: 'KANGKUNG tumbuh ×2 di musim hujan' },
-      { day: 6, text: 'PANEN KANGKUNG +32 · KOMBO x2' },
-      { day: 5, text: 'PASAR: 6 panen (2 jenis) +280 koin' },
-      { day: 5, text: 'TANAM SAWI bed 4 — panen 2 hari' },
+      { day: 14, text: 'PANEN RAYA — HARGA ×1.5 · jual semua' },
+      { day: 14, text: 'PANEN PADI +140 · HARGA MUSIM' },
+      { day: 14, text: 'KOMBO x4 — panen beruntun' },
+      { day: 13, text: 'PASAR: 16 panen (5 jenis) +2.100 koin' },
+      { day: 13, text: 'STREAK 6 HARI — panen terus' },
     ];
-    s.banner = { text: 'HUJAN! AIR +100', sub: 'Kangkung tumbuh ×2 — tanam sekarang', kind: 'day', life: 9999, maxLife: 9999 };
+    s.banner = { text: 'PANEN RAYA!', sub: 'HARGA ×1.5 — panen semua, jual di pasar pagi', kind: 'harvest', life: 9999, maxLife: 9999 };
     s.marketOpen = false;
     s.shake = 0;
     return { frozen: true, screen: 'play' };

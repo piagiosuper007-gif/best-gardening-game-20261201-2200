@@ -1,7 +1,7 @@
 // PANEN RAYA — main loop (one job: screens, the 60fps loop, wiring).
 // Screens: title → play → (paused) → over. The engine is the garden; this
 // file only feeds it inputs, plays sounds for its events, and draws it.
-// ?shot=cover|market|rain stages a frozen real moment for screenshots;
+// ?shot=cover|market|panen stages a frozen real moment for screenshots;
 // ?shot=title shows the title screen; ?seed=N sets the engine seed.
 // Staged shots set window.__shotReady once painted, for the screenshot tool.
 import { createRandom } from './random.js';

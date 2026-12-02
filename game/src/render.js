@@ -48,25 +48,32 @@ export function createRenderer(canvas) {
 
   // ---- scenery: morning sky, sun, clouds, hills, fence, pond, scarecrow ----
   function drawSky(state) {
+    // PANEN RAYA season (the final season) reads as dusk: a deeper amber
+    // sunset instead of the morning gold, so the season climax looks like
+    // a different moment, not a recolour of the cover. Only seasonIdx 3
+    // takes this palette; the other shots keep the morning sky.
+    const sunset = state.seasonIdx === 3;
     const g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, PALETTE.skyTop);
-    g.addColorStop(0.5, PALETTE.skyMid);
-    g.addColorStop(0.8, PALETTE.skyLow);
-    g.addColorStop(1, PALETTE.horizon);
+    g.addColorStop(0, sunset ? '#ffcc80' : PALETTE.skyTop);
+    g.addColorStop(0.5, sunset ? '#ff9e5e' : PALETTE.skyMid);
+    g.addColorStop(0.8, sunset ? '#ff7043' : PALETTE.skyLow);
+    g.addColorStop(1, sunset ? '#e65100' : PALETTE.horizon);
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
     // Morning sun (upper right, clear of the banner zone in the centre).
+    // At dusk it is bigger, lower, and orange — the setting sun of the
+    // final season.
     const sx = 880;
     const sy = 150;
-    const glow = ctx.createRadialGradient(sx, sy, 10, sx, sy, 180);
-    glow.addColorStop(0, 'rgba(255,241,118,0.9)');
-    glow.addColorStop(0.4, 'rgba(255,202,40,0.35)');
-    glow.addColorStop(1, 'rgba(255,202,40,0)');
+    const glow = ctx.createRadialGradient(sx, sy, 10, sx, sy, sunset ? 230 : 180);
+    glow.addColorStop(0, sunset ? 'rgba(255,138,101,0.9)' : 'rgba(255,241,118,0.9)');
+    glow.addColorStop(0.4, sunset ? 'rgba(255,112,67,0.4)' : 'rgba(255,202,40,0.35)');
+    glow.addColorStop(1, sunset ? 'rgba(255,112,67,0)' : 'rgba(255,202,40,0)');
     ctx.fillStyle = glow;
-    ctx.fillRect(sx - 190, sy - 190, 380, 380);
-    ctx.fillStyle = PALETTE.sun;
+    ctx.fillRect(sx - 240, sy - 240, 480, 480);
+    ctx.fillStyle = sunset ? '#ff7043' : PALETTE.sun;
     ctx.beginPath();
-    ctx.arc(sx, sy, 48, 0, Math.PI * 2);
+    ctx.arc(sx, sy, sunset ? 58 : 48, 0, Math.PI * 2);
     ctx.fill();
     // Clouds drifting with time.
     ctx.fillStyle = PALETTE.cloud;
@@ -93,8 +100,9 @@ export function createRenderer(canvas) {
       ctx.quadraticCurveTo(bx + 3, by - 7 - flap, bx + 10, by);
       ctx.stroke();
     }
-    // Distant hills (the garden sits in a valley).
-    ctx.fillStyle = PALETTE.hillFar;
+    // Distant hills (the garden sits in a valley). Darker at dusk so the
+    // sunset sky and the terracotta beds stay separated.
+    ctx.fillStyle = sunset ? '#7cb342' : PALETTE.hillFar;
     ctx.beginPath();
     ctx.moveTo(0, 272);
     ctx.quadraticCurveTo(320, 210, 640, 258);
@@ -103,7 +111,7 @@ export function createRenderer(canvas) {
     ctx.lineTo(0, 272);
     ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = PALETTE.hillNear;
+    ctx.fillStyle = sunset ? '#558b2f' : PALETTE.hillNear;
     ctx.beginPath();
     ctx.moveTo(0, 272);
     ctx.quadraticCurveTo(420, 238, 820, 266);
